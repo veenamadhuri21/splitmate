@@ -17,6 +17,9 @@ function Dashboard() {
             <Link to="/profile" className="text-emerald-700">
               Profile
             </Link>
+            <Link to="/groups" className="text-emerald-700">
+              Groups
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
