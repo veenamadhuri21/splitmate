@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import Groups from './pages/Groups';
 import GroupDetails from './pages/GroupDetails';
+import ExpenseDetails from './pages/ExpenseDetails';
 import { useAuth } from './context/AuthContext';
 
 function ProtectedRoute({ children }) {
@@ -57,6 +58,14 @@ function App() {
         element={
           <ProtectedRoute>
             <GroupDetails />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/expenses/:expenseId"
+        element={
+          <ProtectedRoute>
+            <ExpenseDetails />
           </ProtectedRoute>
         }
       />

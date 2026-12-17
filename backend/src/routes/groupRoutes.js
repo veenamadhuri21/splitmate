@@ -12,12 +12,16 @@ import {
   removeGroupMember,
   updateGroup
 } from '../controllers/groupController.js';
+import { createExpense, listExpenses, previewExpense } from '../controllers/expenseController.js';
 
 const router = Router();
 
 router.use(requireAuth);
 router.post('/', createGroup);
 router.get('/', listGroups);
+router.get('/:groupId/expenses', requireGroup, listExpenses);
+router.post('/:groupId/expenses/preview', requireGroup, previewExpense);
+router.post('/:groupId/expenses', requireGroup, createExpense);
 router.get('/:groupId', requireGroup, getGroupDetails);
 router.patch('/:groupId', requireGroup, requireGroupOwner, updateGroup);
 router.post('/:groupId/members', requireGroup, requireGroupOwner, addGroupMember);

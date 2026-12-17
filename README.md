@@ -46,3 +46,21 @@ SplitMate addresses these challenges by providing a centralized platform for rec
 - Automatically calculate individual balances
 - Track amounts owed and receivable
 - Update balances after expenses and settlements
+
+## Expense API and current limitations
+
+Group members can list and create expenses at `/api/groups/:groupId/expenses`,
+preview allocations at `POST /api/groups/:groupId/expenses/preview`, and view
+an expense at `/api/expenses/:expenseId`. Creation and preview accept `title`,
+`description`, `amountPaise`, `paidBy`, `expenseDate` (`YYYY-MM-DD`),
+`splitType` (`equal`, `exact`, or `percentage`), and a `participants` array.
+Each participant supplies `userId`; exact splits also require integer
+`amountPaise`, and percentage splits require integer `percentageBasisPoints`
+(100 basis points = 1%, 10,000 = 100%). The server computes allocations:
+equal-split remainders go in participant order; percentage remainders go to
+the largest fractional shares, with participant order breaking ties.
+
+Expense editing and deletion return HTTP 501 until settlement-history checks
+can be implemented safely. Member removal also remains unavailable until both
+expense and settlement history can be checked; expense involvement is already
+checked. These source changes have not been runtime-tested.

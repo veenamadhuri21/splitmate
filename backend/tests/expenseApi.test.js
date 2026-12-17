@@ -1,0 +1,107 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
+
+const mocks = vi.hoisted(() => ({
+  findGroup: vi.fn(),
+  findExpense: vi.fn(),
+  findExpenses: vi.fn(),
+  createExpense: vi.fn()
+}));
+
+vi.mock('../src/middleware/authMiddleware.js', () => ({
+  requireAuth: (req, res, next) => {
+    if (!req.get('x-test-user')) return res.status(401).json({ success: false });
+    req.user = { _id: req.get('x-test-user') };
+    next();
+  },
+  createAuthCookie: vi.fn(),
+  signAuthToken: vi.fn()
+}));
+vi.mock('../src/models/Group.js', () => ({
+  default: { findById: mocks.findGroup }
+}));
+vi.mock('../src/models/Expense.js', () => ({
+  default: { findById: mocks.findExpense, find: mocks.findExpenses, create: mocks.createExpense }
+}));
+
+import { createApp } from '../src/app.js';
+
+const groupId = '507f1f77bcf86cd799439010';
+const ownerId = '507f1f77bcf86cd799439011';
+const otherId = '507f1f77bcf86cd799439012';
+const expenseId = '507f1f77bcf86cd799439013';
+const input = {
+  title: 'Lunch', amountPaise: 100, paidBy: ownerId,
+  participants: [{ userId: ownerId }], splitType: 'equal', expenseDate: '2026-12-17'
+};
+
+function groupQuery(group) {
+  return { populate: vi.fn().mockReturnThis(), then: (resolve, reject) => Promise.resolve(group).then(resolve, reject) };
+}
+
+describe('expense API', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.findGroup.mockReturnValue(groupQuery({ _id: groupId, members: [{ userId: { _id: ownerId } }] }));
+    mocks.findExpense.mockResolvedValue({
+      _id: expenseId, groupId, title: 'Lunch',
+      populate: vi.fn().mockResolvedValue(undefined)
+    });
+  });
+
+  it('creates an expense with server-calculated allocations', async () => {
+    mocks.createExpense.mockImplementation(async (data) => ({
+      ...data, _id: expenseId, populate: vi.fn().mockResolvedValue(undefined)
+    }));
+    const response = await request(createApp()).post(`/api/groups/${groupId}/expenses`)
+      .set('x-test-user', ownerId).send(input);
+    expect(response.status).toBe(201);
+    expect(mocks.createExpense).toHaveBeenCalledWith(expect.objectContaining({
+      groupId, createdBy: ownerId, participants: [{ userId: ownerId, amountPaise: 100 }]
+    }));
+  });
+
+  it('lists group expenses and gets an authorized expense', async () => {
+    mocks.findExpenses.mockReturnValue({
+      populate: vi.fn().mockReturnThis(),
+      sort: vi.fn().mockResolvedValue([{ title: 'Lunch' }])
+    });
+    const list = await request(createApp()).get(`/api/groups/${groupId}/expenses`).set('x-test-user', ownerId);
+    expect(list.status).toBe(200);
+    expect(mocks.findExpenses).toHaveBeenCalledWith({ groupId });
+    const details = await request(createApp()).get(`/api/expenses/${expenseId}`).set('x-test-user', ownerId);
+    expect(details.status).toBe(200);
+    expect(details.body.data.title).toBe('Lunch');
+  });
+
+  it('keeps update and deletion unavailable after authorization', async () => {
+    const app = createApp();
+    expect((await request(app).patch(`/api/expenses/${expenseId}`).set('x-test-user', ownerId).send(input)).status).toBe(501);
+    expect((await request(app).delete(`/api/expenses/${expenseId}`).set('x-test-user', ownerId)).status).toBe(501);
+  });
+
+  it('rejects unauthenticated and non-member requests including expense IDs', async () => {
+    const app = createApp();
+    expect((await request(app).get(`/api/groups/${groupId}/expenses`)).status).toBe(401);
+    expect((await request(app).post(`/api/groups/${groupId}/expenses`).set('x-test-user', otherId).send(input)).status).toBe(403);
+    expect((await request(app).get(`/api/expenses/${expenseId}`).set('x-test-user', otherId)).status).toBe(403);
+    expect((await request(app).patch(`/api/expenses/${expenseId}`).set('x-test-user', otherId).send(input)).status).toBe(403);
+    expect((await request(app).delete(`/api/expenses/${expenseId}`).set('x-test-user', otherId)).status).toBe(403);
+  });
+
+  it('previews allocations without saving and rejects invalid expense IDs', async () => {
+    const app = createApp();
+    const preview = await request(app).post(`/api/groups/${groupId}/expenses/preview`).set('x-test-user', ownerId).send(input);
+    expect(preview.status).toBe(200);
+    expect(preview.body.data).toEqual([{ userId: ownerId, amountPaise: 100 }]);
+    expect(mocks.createExpense).not.toHaveBeenCalled();
+    expect((await request(app).get('/api/expenses/not-an-id').set('x-test-user', ownerId)).status).toBe(400);
+  });
+
+  it('rejects invalid payers and participants before storing', async () => {
+    const app = createApp();
+    expect((await request(app).post(`/api/groups/${groupId}/expenses`).set('x-test-user', ownerId).send({ ...input, paidBy: otherId })).status).toBe(400);
+    expect((await request(app).post(`/api/groups/${groupId}/expenses`).set('x-test-user', ownerId).send({ ...input, participants: [{ userId: otherId }] })).status).toBe(400);
+    expect(mocks.createExpense).not.toHaveBeenCalled();
+  });
+});

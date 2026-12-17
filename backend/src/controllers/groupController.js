@@ -6,6 +6,7 @@ import {
   validateGroupUpdate
 } from '../utils/groupValidators.js';
 import { isValidObjectId } from '../middleware/groupAuthorization.js';
+import { hasExpenseHistory } from '../services/expenseService.js';
 
 function publicGroup(group) {
   return {
@@ -130,7 +131,7 @@ export async function addGroupMember(req, res, next) {
   }
 }
 
-export async function removeGroupMember(req, res) {
+export async function removeGroupMember(req, res, next) {
   if (!isValidObjectId(req.params.userId)) {
     return res.status(400).json({
       success: false,
@@ -145,9 +146,15 @@ export async function removeGroupMember(req, res) {
     });
   }
 
-  res.status(501).json({
-    success: false,
-    message:
-      'Member removal is unavailable until expense and settlement models exist so financial history can be checked safely'
-  });
+  try {
+    if (await hasExpenseHistory(req.group._id, req.params.userId)) {
+      return res.status(409).json({ success: false, message: 'Member has expense history and cannot be removed' });
+    }
+    return res.status(501).json({
+      success: false,
+      message: 'Member removal is unavailable until settlement history can be checked safely'
+    });
+  } catch (error) {
+    next(error);
+  }
 }

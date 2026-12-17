@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ExpenseHistory from '../components/expenses/ExpenseHistory';
 import {
   addGroupMember,
   getGroup,
@@ -189,6 +190,7 @@ function GroupDetails() {
             ))}
           </ul>
         </section>
+        <ExpenseHistory group={group} />
       </div>
     </main>
   );
