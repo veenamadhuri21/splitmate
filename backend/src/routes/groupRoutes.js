@@ -13,12 +13,15 @@ import {
   updateGroup
 } from '../controllers/groupController.js';
 import { createExpense, listExpenses, previewExpense } from '../controllers/expenseController.js';
+import { getBalances, getSuggestions } from '../controllers/balanceController.js';
 
 const router = Router();
 
 router.use(requireAuth);
 router.post('/', createGroup);
 router.get('/', listGroups);
+router.get('/:groupId/balances', requireGroup, getBalances);
+router.get('/:groupId/suggestions', requireGroup, getSuggestions);
 router.get('/:groupId/expenses', requireGroup, listExpenses);
 router.post('/:groupId/expenses/preview', requireGroup, previewExpense);
 router.post('/:groupId/expenses', requireGroup, createExpense);

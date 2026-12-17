@@ -4,7 +4,7 @@ import { listExpenses } from '../../services/expenseService';
 import { formatUnits } from '../../utils/expenseNumbers';
 import ExpenseForm from './ExpenseForm';
 
-function ExpenseHistory({ group }) {
+function ExpenseHistory({ group, onExpenseSaved }) {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,6 +28,7 @@ function ExpenseHistory({ group }) {
     setExpenses((current) => [expense, ...current].sort((a, b) => b.expenseDate.localeCompare(a.expenseDate)));
     setFormKey((current) => current + 1);
     setSuccess('Expense added successfully');
+    onExpenseSaved();
   }
 
   return (

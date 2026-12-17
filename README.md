@@ -64,3 +64,19 @@ Expense editing and deletion return HTTP 501 until settlement-history checks
 can be implemented safely. Member removal also remains unavailable until both
 expense and settlement history can be checked; expense involvement is already
 checked. These source changes have not been runtime-tested.
+
+## Expense-only balances and suggestions
+
+Authenticated group members can request `GET /api/groups/:groupId/balances`
+or `GET /api/groups/:groupId/suggestions`. Both return
+`calculationScope: "expenses_only"`; the suggestions response also includes the balances and
+total used to generate its `suggestions` array. The server validates stored
+expense allocations and calculates balances without persisting them. Invalid
+financial records or totals outside the safe integer range return HTTP 422.
+
+Settlement records are not implemented or queried. Results are therefore
+expense-only, not confirmation of current amounts owed or proof that no
+settlements exist. The deterministic greedy suggestions match users in ID
+order; they are informational and do not guarantee the minimum number of
+transfers. When settlements are implemented, their paid and received amounts
+must be incorporated before treating these balances as current.

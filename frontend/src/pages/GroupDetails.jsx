@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ExpenseHistory from '../components/expenses/ExpenseHistory';
+import GroupBalances from '../components/groups/GroupBalances';
 import {
   addGroupMember,
   getGroup,
@@ -17,6 +18,7 @@ function GroupDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [balanceRevision, setBalanceRevision] = useState(0);
 
   async function loadGroup() {
     setLoading(true);
@@ -64,6 +66,7 @@ function GroupDetails() {
       const updated = await addGroupMember(groupId, memberEmail);
       setGroup(updated);
       setMemberEmail('');
+      setBalanceRevision((current) => current + 1);
       setSuccess('Member added successfully');
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Unable to add member');
@@ -190,7 +193,8 @@ function GroupDetails() {
             ))}
           </ul>
         </section>
-        <ExpenseHistory group={group} />
+        <ExpenseHistory group={group} onExpenseSaved={() => setBalanceRevision((current) => current + 1)} />
+        <GroupBalances groupId={group.id} revision={balanceRevision} />
       </div>
     </main>
   );
