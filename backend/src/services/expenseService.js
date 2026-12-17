@@ -1,5 +1,3 @@
-import Expense from '../models/Expense.js';
-
 function invalid(message) {
   throw Object.assign(new Error(message), { statusCode: 400 });
 }
@@ -96,11 +94,4 @@ export function prepareExpense(input, group) {
     invalid('Expense date must be a valid YYYY-MM-DD date');
   }
   return { title, description, amountPaise: input.amountPaise, paidBy, participants: allocations, splitType: input.splitType, expenseDate };
-}
-
-export async function hasExpenseHistory(groupId, userId) {
-  return Boolean(await Expense.exists({
-    groupId,
-    $or: [{ paidBy: userId }, { 'participants.userId': userId }, { createdBy: userId }]
-  }));
 }

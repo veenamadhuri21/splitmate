@@ -5,7 +5,9 @@ const mocks = vi.hoisted(() => ({
   findGroup: vi.fn(),
   findExpense: vi.fn(),
   findExpenses: vi.fn(),
-  createExpense: vi.fn()
+  createExpense: vi.fn(),
+  findEditable: vi.fn(),
+  hasSettlement: vi.fn()
 }));
 
 vi.mock('../src/middleware/authMiddleware.js', () => ({
@@ -21,7 +23,23 @@ vi.mock('../src/models/Group.js', () => ({
   default: { findById: mocks.findGroup }
 }));
 vi.mock('../src/models/Expense.js', () => ({
-  default: { findById: mocks.findExpense, find: mocks.findExpenses, create: mocks.createExpense }
+  default: Object.assign(class {
+    constructor(data) { Object.assign(this, data); this._id = '507f1f77bcf86cd799439013'; }
+    async save() { mocks.createExpense({ title: this.title, description: this.description, amountPaise: this.amountPaise, paidBy: this.paidBy, participants: this.participants, splitType: this.splitType, expenseDate: this.expenseDate, groupId: this.groupId, createdBy: this.createdBy }); }
+    $session() {}
+    async populate() {}
+  }, { findById: mocks.findExpense, find: mocks.findExpenses, findOne: mocks.findEditable })
+}));
+vi.mock('../src/models/Settlement.js', () => ({
+  default: { exists: mocks.hasSettlement }
+}));
+vi.mock('../src/services/groupTransaction.js', () => ({
+  withGroupTransaction: async (groupId, userId, work) => work({
+    _id: groupId, members: [{ userId: { _id: '507f1f77bcf86cd799439011' } }]
+  }, {})
+}));
+vi.mock('../src/services/balanceService.js', () => ({
+  getCurrentBalances: vi.fn().mockResolvedValue({ balances: [] })
 }));
 
 import { createApp } from '../src/app.js';
@@ -47,12 +65,11 @@ describe('expense API', () => {
       _id: expenseId, groupId, title: 'Lunch',
       populate: vi.fn().mockResolvedValue(undefined)
     });
+    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue({ _id: expenseId }) });
+    mocks.hasSettlement.mockReturnValue({ session: vi.fn().mockResolvedValue(true) });
   });
 
   it('creates an expense with server-calculated allocations', async () => {
-    mocks.createExpense.mockImplementation(async (data) => ({
-      ...data, _id: expenseId, populate: vi.fn().mockResolvedValue(undefined)
-    }));
     const response = await request(createApp()).post(`/api/groups/${groupId}/expenses`)
       .set('x-test-user', ownerId).send(input);
     expect(response.status).toBe(201);
@@ -74,10 +91,10 @@ describe('expense API', () => {
     expect(details.body.data.title).toBe('Lunch');
   });
 
-  it('keeps update and deletion unavailable after authorization', async () => {
+  it('rejects update and deletion after a settlement', async () => {
     const app = createApp();
-    expect((await request(app).patch(`/api/expenses/${expenseId}`).set('x-test-user', ownerId).send(input)).status).toBe(501);
-    expect((await request(app).delete(`/api/expenses/${expenseId}`).set('x-test-user', ownerId)).status).toBe(501);
+    expect((await request(app).patch(`/api/expenses/${expenseId}`).set('x-test-user', ownerId).send(input)).status).toBe(409);
+    expect((await request(app).delete(`/api/expenses/${expenseId}`).set('x-test-user', ownerId)).status).toBe(409);
   });
 
   it('rejects unauthenticated and non-member requests including expense IDs', async () => {

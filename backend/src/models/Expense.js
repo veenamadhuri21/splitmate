@@ -21,5 +21,6 @@ const expenseSchema = new mongoose.Schema({
 expenseSchema.index({ groupId: 1, expenseDate: -1, _id: -1 });
 expenseSchema.index({ groupId: 1, paidBy: 1 });
 expenseSchema.index({ groupId: 1, 'participants.userId': 1 });
+expenseSchema.index({ groupId: 1, createdBy: 1 });
 
 export default mongoose.model('Expense', expenseSchema);

@@ -60,23 +60,33 @@ Each participant supplies `userId`; exact splits also require integer
 equal-split remainders go in participant order; percentage remainders go to
 the largest fractional shares, with participant order breaking ties.
 
-Expense editing and deletion return HTTP 501 until settlement-history checks
-can be implemented safely. Member removal also remains unavailable until both
-expense and settlement history can be checked; expense involvement is already
-checked. These source changes have not been runtime-tested.
+Expenses can be edited or deleted only before the group's first settlement.
+Members with expense or settlement involvement cannot be removed.
 
-## Expense-only balances and suggestions
+## Balances and settlements
 
 Authenticated group members can request `GET /api/groups/:groupId/balances`
 or `GET /api/groups/:groupId/suggestions`. Both return
-`calculationScope: "expenses_only"`; the suggestions response also includes the balances and
+`calculationScope: "expenses_and_settlements"`; the suggestions response also includes the balances and
 total used to generate its `suggestions` array. The server validates stored
 expense allocations and calculates balances without persisting them. Invalid
 financial records or totals outside the safe integer range return HTTP 422.
 
-Settlement records are not implemented or queried. Results are therefore
-expense-only, not confirmation of current amounts owed or proof that no
-settlements exist. The deterministic greedy suggestions match users in ID
-order; they are informational and do not guarantee the minimum number of
-transfers. When settlements are implemented, their paid and received amounts
-must be incorporated before treating these balances as current.
+`GET` and `POST /api/groups/:groupId/settlements` list and record external
+payments; SplitMate does not process payments. A POST requires `fromUser`,
+`toUser`, integer `amountPaise`, `settlementDate` (`YYYY-MM-DD`), optional
+`note`, and a unique `idempotencyKey` of 16-128 letters, digits, hyphens or
+underscores. Reusing the key with identical data returns the existing record;
+different data returns HTTP 409. The browser keeps an unsuccessful submission
+and its key in session storage for retry, including across reloads in the same
+tab. Before discarding an uncertain attempt, check settlement history.
+
+Financial writes use a shared per-group transaction guard. MongoDB must support
+transactions (Atlas, a replica set, or a sharded cluster); standalone MongoDB
+is not supported. The server creates the settlement idempotency index at
+startup. The deterministic greedy suggestions do not guarantee the minimum
+number of transfers. Runtime and concurrent behavior require verification.
+
+For integration tests, provide `MONGO_TEST_URI` pointing to a dedicated test
+replica set, then run `npm test` in `backend`. The integration tests create
+and remove their own specifically identified test records.

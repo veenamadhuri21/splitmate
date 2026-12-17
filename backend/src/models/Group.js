@@ -51,6 +51,11 @@ const groupSchema = new mongoose.Schema(
       enum: ['INR'],
       default: 'INR',
       immutable: true
+    },
+    financialRevision: {
+      type: Number,
+      default: 0,
+      select: false
     }
   },
   { timestamps: true }

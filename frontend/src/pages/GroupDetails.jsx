@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ExpenseHistory from '../components/expenses/ExpenseHistory';
 import GroupBalances from '../components/groups/GroupBalances';
+import SettlementPanel from '../components/settlements/SettlementPanel';
 import {
   addGroupMember,
   getGroup,
@@ -195,6 +196,7 @@ function GroupDetails() {
         </section>
         <ExpenseHistory group={group} onExpenseSaved={() => setBalanceRevision((current) => current + 1)} />
         <GroupBalances groupId={group.id} revision={balanceRevision} />
+        <SettlementPanel key={`${user.id}-${group.id}`} group={group} currentUserId={user.id} revision={balanceRevision} onRecorded={() => setBalanceRevision((current) => current + 1)} />
       </div>
     </main>
   );

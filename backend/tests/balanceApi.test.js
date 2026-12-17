@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 
-const mocks = vi.hoisted(() => ({ findGroup: vi.fn(), findExpenses: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findGroup: vi.fn(), findExpenses: vi.fn(), group: null }));
 vi.mock('../src/middleware/authMiddleware.js', () => ({
   requireAuth: (req, res, next) => {
     if (!req.get('x-test-user')) return res.status(401).json({ success: false });
@@ -13,6 +13,12 @@ vi.mock('../src/middleware/authMiddleware.js', () => ({
 }));
 vi.mock('../src/models/Group.js', () => ({ default: { findById: mocks.findGroup } }));
 vi.mock('../src/models/Expense.js', () => ({ default: { find: mocks.findExpenses } }));
+vi.mock('../src/models/Settlement.js', () => ({
+  default: { find: () => ({ session: () => ({ lean: async () => [] }) }) }
+}));
+vi.mock('../src/services/groupTransaction.js', () => ({
+  withGroupTransaction: async (groupId, userId, work) => work(mocks.group, {})
+}));
 
 import { createApp } from '../src/app.js';
 
@@ -28,16 +34,17 @@ describe('balance API', () => {
       _id: groupId,
       members: [{ userId: { _id: payer, name: 'Payer' } }, { userId: { _id: participant, name: 'Member' } }]
     };
+    mocks.group = group;
     mocks.findGroup.mockReturnValue({
       populate: vi.fn().mockReturnThis(),
       then: (resolve, reject) => Promise.resolve(group).then(resolve, reject)
     });
     mocks.findExpenses.mockReturnValue({
-      lean: vi.fn().mockResolvedValue([{
+      session: () => ({ lean: vi.fn().mockResolvedValue([{
         paidBy: payer,
         amountPaise: 100,
         participants: [{ userId: payer, amountPaise: 50 }, { userId: participant, amountPaise: 50 }]
-      }])
+      }]) })
     });
   });
 
@@ -46,7 +53,7 @@ describe('balance API', () => {
     expect(response.status).toBe(200);
     expect(mocks.findExpenses).toHaveBeenCalledWith({ groupId });
     expect(response.body.data).toEqual({
-      calculationScope: 'expenses_only',
+      calculationScope: 'expenses_and_settlements',
       totalExpensesPaise: 100,
       balances: [
         { userId: payer, name: 'Payer', balancePaise: 50 },
@@ -58,7 +65,7 @@ describe('balance API', () => {
   it('returns suggestions based on the same expense balances', async () => {
     const response = await request(createApp()).get(`/api/groups/${groupId}/suggestions`).set('x-test-user', payer);
     expect(response.status).toBe(200);
-    expect(response.body.data.calculationScope).toBe('expenses_only');
+    expect(response.body.data.calculationScope).toBe('expenses_and_settlements');
     expect(response.body.data.suggestions).toEqual([{ fromUser: participant, toUser: payer, amountPaise: 50 }]);
   });
 
@@ -73,9 +80,9 @@ describe('balance API', () => {
 
   it('reports inconsistent stored allocations', async () => {
     mocks.findExpenses.mockReturnValue({
-      lean: vi.fn().mockResolvedValue([{
+      session: () => ({ lean: vi.fn().mockResolvedValue([{
         paidBy: payer, amountPaise: 100, participants: [{ userId: participant, amountPaise: 99 }]
-      }])
+      }]) })
     });
     const response = await request(createApp()).get(`/api/groups/${groupId}/balances`).set('x-test-user', payer);
     expect(response.status).toBe(422);

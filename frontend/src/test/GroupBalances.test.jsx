@@ -5,8 +5,8 @@ import { getSuggestions } from '../services/balanceService';
 
 vi.mock('../services/balanceService', () => ({ getSuggestions: vi.fn() }));
 
-describe('expense-only balances', () => {
-  it('shows balances, suggestions, and their limited scope', async () => {
+describe('group balances', () => {
+  it('shows balances and suggestions', async () => {
     getSuggestions.mockResolvedValue({
       totalExpensesPaise: 100,
       balances: [
@@ -18,7 +18,6 @@ describe('expense-only balances', () => {
     render(<GroupBalances groupId="group" revision={0} />);
     expect(screen.getByText('Loading balances...')).toBeInTheDocument();
     expect(await screen.findByText('B to A: INR 0.50')).toBeInTheDocument();
-    expect(screen.getByText(/Settlement history is not included/)).toBeInTheDocument();
-    expect(screen.getByText('Expense debit: INR 0.50')).toBeInTheDocument();
+    expect(screen.getByText('Owes: INR 0.50')).toBeInTheDocument();
   });
 });

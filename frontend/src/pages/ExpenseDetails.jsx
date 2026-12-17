@@ -61,7 +61,7 @@ function ExpenseDetails() {
         <ul>{expense.participants.map((item) => (
           <li key={userId(item.userId)}>{item.userId?.name || 'Unknown user'}: INR {formatUnits(item.amountPaise)}{expense.splitType === 'percentage' ? ` (${formatUnits(item.percentageBasisPoints)}%)` : ''}</li>
         ))}</ul>
-        <p className="mt-4 text-sm text-slate-600">Editing and deletion are unavailable until settlement history can be checked safely.</p>
+        <p className="mt-4 text-sm text-slate-600">Expenses cannot be edited or deleted after a settlement has been recorded.</p>
         <div className="mt-4 flex gap-3">
           <button type="button" onClick={() => setEditing(!editing)} className="rounded border px-3 py-2">{editing ? 'Cancel editing' : 'Edit expense'}</button>
           <button type="button" onClick={() => setConfirming(true)} className="rounded border border-red-700 px-3 py-2 text-red-700">Delete expense</button>

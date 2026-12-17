@@ -6,7 +6,9 @@ import {
   validateGroupUpdate
 } from '../utils/groupValidators.js';
 import { isValidObjectId } from '../middleware/groupAuthorization.js';
-import { hasExpenseHistory } from '../services/expenseService.js';
+import Expense from '../models/Expense.js';
+import Settlement from '../models/Settlement.js';
+import { withGroupTransaction } from '../services/groupTransaction.js';
 
 function publicGroup(group) {
   return {
@@ -147,13 +149,26 @@ export async function removeGroupMember(req, res, next) {
   }
 
   try {
-    if (await hasExpenseHistory(req.group._id, req.params.userId)) {
-      return res.status(409).json({ success: false, message: 'Member has expense history and cannot be removed' });
-    }
-    return res.status(501).json({
-      success: false,
-      message: 'Member removal is unavailable until settlement history can be checked safely'
-    });
+    await withGroupTransaction(req.group._id, req.user._id, async (group, session) => {
+      const target = req.params.userId.toLowerCase();
+      const member = group.members.find((item) => item.userId && String(item.userId._id || item.userId) === target);
+      if (!member) throw Object.assign(new Error('Member not found'), { statusCode: 404 });
+      if (member.role === 'owner') throw Object.assign(new Error('The owner cannot be removed'), { statusCode: 400 });
+      const expenseHistory = await Expense.exists({
+        groupId: group._id,
+        $or: [{ paidBy: target }, { 'participants.userId': target }, { createdBy: target }]
+      }).session(session);
+      const settlementHistory = await Settlement.exists({
+        groupId: group._id,
+        $or: [{ fromUser: target }, { toUser: target }, { createdBy: target }]
+      }).session(session);
+      if (expenseHistory || settlementHistory) {
+        throw Object.assign(new Error('Member has financial history and cannot be removed'), { statusCode: 409 });
+      }
+      group.members = group.members.filter((item) => item !== member);
+      await group.save({ session });
+    }, { write: true, owner: true });
+    return res.json({ success: true, message: 'Member removed successfully' });
   } catch (error) {
     next(error);
   }

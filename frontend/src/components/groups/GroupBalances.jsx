@@ -29,10 +29,7 @@ function GroupBalances({ groupId, revision }) {
 
   return (
     <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
-      <h2 className="text-xl font-bold">Expense-only balances</h2>
-      <p className="mt-2 text-sm text-slate-600">
-        Settlement history is not included. These balances and suggestions do not confirm what is currently owed.
-      </p>
+      <h2 className="text-xl font-bold">Group balances</h2>
       {loading && <p className="mt-4 text-slate-600">Loading balances...</p>}
       {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
       {data && (
@@ -43,16 +40,16 @@ function GroupBalances({ groupId, revision }) {
               <li key={balance.userId} className="flex flex-wrap justify-between gap-2 py-3">
                 <span>{balance.name || balance.userId}</span>
                 {balance.balancePaise > 0 ? (
-                  <span className="text-emerald-700">Expense credit: INR {formatUnits(balance.balancePaise)}</span>
+                  <span className="text-emerald-700">To receive: INR {formatUnits(balance.balancePaise)}</span>
                 ) : balance.balancePaise < 0 ? (
-                  <span className="text-red-700">Expense debit: INR {formatUnits(-balance.balancePaise)}</span>
-                ) : <span className="text-slate-600">No expense balance</span>}
+                  <span className="text-red-700">Owes: INR {formatUnits(-balance.balancePaise)}</span>
+                ) : <span className="text-slate-600">Settled</span>}
               </li>
             ))}
           </ul>
-          <h3 className="mt-5 font-semibold">Suggested transfers from expenses</h3>
+          <h3 className="mt-5 font-semibold">Suggested transfers</h3>
           {data.suggestions.length === 0 ? (
-            <p className="mt-2 text-slate-600">No transfers suggested from expenses.</p>
+            <p className="mt-2 text-slate-600">No transfers suggested.</p>
           ) : (
             <ul className="mt-2 space-y-2">
               {data.suggestions.map((suggestion, index) => (

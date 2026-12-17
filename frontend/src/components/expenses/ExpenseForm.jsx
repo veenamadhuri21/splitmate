@@ -81,7 +81,7 @@ function ExpenseForm({ group, expense, onSaved }) {
   return (
     <form className="mt-4 space-y-4" onSubmit={handleSubmit}>
       {error && <p role="alert" className="rounded bg-red-50 p-3 text-red-700">{error}</p>}
-      {expense && <p className="text-sm text-slate-600">Editing is currently unavailable until settlement history can be checked.</p>}
+      {expense && <p className="text-sm text-slate-600">Expenses cannot be edited after a settlement has been recorded.</p>}
       <fieldset disabled={busy} className="space-y-4">
       <label className="block">Title
         <input className={inputClass} required maxLength="100" value={form.title} onChange={(e) => change('title', e.target.value)} />
