@@ -8,9 +8,10 @@ import Groups from './pages/Groups';
 import GroupDetails from './pages/GroupDetails';
 import ExpenseDetails from './pages/ExpenseDetails';
 import { useAuth } from './context/AuthContext';
+import AppLayout from './components/layout/AppLayout';
 
 function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, authError, retrySession } = useAuth();
 
   if (loading) {
     return (
@@ -20,6 +21,9 @@ function ProtectedRoute({ children }) {
     );
   }
 
+  if (authError) {
+    return <main className="p-6"><p role="alert">{authError}</p><button type="button" onClick={retrySession} className="mt-3 text-emerald-700">Retry</button></main>;
+  }
   return user ? children : <Navigate to="/login" replace />;
 }
 
@@ -29,46 +33,13 @@ function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/profile"
-        element={
-          <ProtectedRoute>
-            <Profile />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/groups"
-        element={
-          <ProtectedRoute>
-            <Groups />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/groups/:groupId"
-        element={
-          <ProtectedRoute>
-            <GroupDetails />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/expenses/:expenseId"
-        element={
-          <ProtectedRoute>
-            <ExpenseDetails />
-          </ProtectedRoute>
-        }
-      />
+      <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/groups" element={<Groups />} />
+        <Route path="/groups/:groupId" element={<GroupDetails />} />
+        <Route path="/expenses/:expenseId" element={<ExpenseDetails />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

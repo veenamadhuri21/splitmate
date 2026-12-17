@@ -24,3 +24,7 @@ export async function addGroupMember(groupId, email) {
   const response = await api.post(`/groups/${groupId}/members`, { email });
   return response.data.data;
 }
+
+export async function removeGroupMember(groupId, memberId) {
+  await api.delete(`/groups/${groupId}/members/${memberId}`);
+}

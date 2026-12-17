@@ -1,9 +1,21 @@
 import mongoose from 'mongoose';
 import Group from '../models/Group.js';
 
-export async function withGroupTransaction(groupId, userId, work, options = {}) {
+export async function withSnapshot(work) {
   try {
-    return await mongoose.connection.transaction(async (session) => {
+    return await mongoose.connection.transaction(work, {
+      readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }
+    });
+  } catch (error) {
+    if (error.code === 20 && /Transaction numbers are only allowed/i.test(error.message)) {
+      throw Object.assign(new Error('A transaction-capable MongoDB replica set or sharded cluster is required'), { statusCode: 503 });
+    }
+    throw error;
+  }
+}
+
+export async function withGroupTransaction(groupId, userId, work, options = {}) {
+  return withSnapshot(async (session) => {
       const query = options.write
         ? Group.findOneAndUpdate(
             { _id: groupId },
@@ -21,11 +33,5 @@ export async function withGroupTransaction(groupId, userId, work, options = {}) 
         throw Object.assign(new Error('Only the group owner can perform this action'), { statusCode: 403 });
       }
       return work(group, session);
-    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
-  } catch (error) {
-    if (error.code === 20 && /Transaction numbers are only allowed/i.test(error.message)) {
-      throw Object.assign(new Error('A transaction-capable MongoDB replica set or sharded cluster is required'), { statusCode: 503 });
-    }
-    throw error;
-  }
+  });
 }

@@ -17,7 +17,8 @@ vi.mock('../src/models/Settlement.js', () => ({
   default: { find: () => ({ session: () => ({ lean: async () => [] }) }) }
 }));
 vi.mock('../src/services/groupTransaction.js', () => ({
-  withGroupTransaction: async (groupId, userId, work) => work(mocks.group, {})
+  withGroupTransaction: async (groupId, userId, work) => work(mocks.group, {}),
+  withSnapshot: async (work) => work({})
 }));
 
 import { createApp } from '../src/app.js';

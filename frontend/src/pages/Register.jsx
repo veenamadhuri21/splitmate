@@ -4,7 +4,7 @@ import AuthLayout from '../components/layout/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 
 function Register() {
-  const { register, user } = useAuth();
+  const { register, user, loading } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
@@ -13,6 +13,7 @@ function Register() {
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
+  if (loading) return <AuthLayout title="Create account"><p className="mt-4">Checking session...</p></AuthLayout>;
 
   function updateField(event) {
     setForm((current) => ({

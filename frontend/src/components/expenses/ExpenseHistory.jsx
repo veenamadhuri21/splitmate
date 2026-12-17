@@ -10,10 +10,12 @@ function ExpenseHistory({ group, onExpenseSaved }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [formKey, setFormKey] = useState(0);
+  const [historyRevision, setHistoryRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError('');
     listExpenses(group.id).then((data) => {
       if (active) setExpenses(data);
     }).catch((requestError) => {
@@ -22,17 +24,18 @@ function ExpenseHistory({ group, onExpenseSaved }) {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [group.id]);
+  }, [group.id, historyRevision]);
 
-  function onSaved(expense) {
-    setExpenses((current) => [expense, ...current].sort((a, b) => b.expenseDate.localeCompare(a.expenseDate)));
+  function onSaved() {
+    setLoading(true);
+    setHistoryRevision((current) => current + 1);
     setFormKey((current) => current + 1);
     setSuccess('Expense added successfully');
     onExpenseSaved();
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
+    <section id="expenses" className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
       <h2 className="text-xl font-bold">Expenses</h2>
       {success && <p role="status" className="mt-3 text-emerald-700">{success}</p>}
       <ExpenseForm key={formKey} group={group} onSaved={onSaved} />

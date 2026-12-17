@@ -36,10 +36,12 @@ vi.mock('../src/models/Settlement.js', () => ({
 vi.mock('../src/services/groupTransaction.js', () => ({
   withGroupTransaction: async (groupId, userId, work) => work({
     _id: groupId, members: [{ userId: { _id: '507f1f77bcf86cd799439011' } }]
-  }, {})
+  }, {}),
+  withSnapshot: async (work) => work({})
 }));
 vi.mock('../src/services/balanceService.js', () => ({
-  getCurrentBalances: vi.fn().mockResolvedValue({ balances: [] })
+  getCurrentBalances: vi.fn().mockResolvedValue({ balances: [] }),
+  calculateBalances: vi.fn()
 }));
 
 import { createApp } from '../src/app.js';

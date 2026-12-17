@@ -87,6 +87,11 @@ is not supported. The server creates the settlement idempotency index at
 startup. The deterministic greedy suggestions do not guarantee the minimum
 number of transfers. Runtime and concurrent behavior require verification.
 
+The authenticated `GET /api/dashboard/summary` endpoint reads joined groups,
+their expenses, and settlements from a single snapshot. Amounts owed and
+receivable are summed separately across groups rather than netted together.
+Recent expenses and settlements are limited to five each.
+
 For integration tests, provide `MONGO_TEST_URI` pointing to a dedicated test
 replica set, then run `npm test` in `backend`. The integration tests create
 and remove their own specifically identified test records.

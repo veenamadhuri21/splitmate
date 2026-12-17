@@ -1,25 +1,45 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
+import { getCurrentUser, loginUser, logoutUser, registerUser } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState('');
+  const [checkVersion, setCheckVersion] = useState(0);
+
+  useEffect(() => {
+    const interceptor = api.interceptors.response.use(undefined, (error) => {
+      const path = error.config?.url;
+      if (error.response?.status === 401 &&
+          !['/auth/me', '/auth/login', '/auth/register'].includes(path)) {
+        setUser(null);
+        setAuthError('');
+      }
+      return Promise.reject(error);
+    });
+    return () => api.interceptors.response.eject(interceptor);
+  }, []);
 
   useEffect(() => {
     let active = true;
 
-    api
-      .get('/auth/me')
-      .then((response) => {
+    setLoading(true);
+    setAuthError('');
+    getCurrentUser()
+      .then((currentUser) => {
         if (active) {
-          setUser(response.data.data);
+          setUser(currentUser);
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (active) {
           setUser(null);
+          if (error.response?.status !== 401) {
+            setAuthError(error.response?.data?.message || 'Unable to verify your session. Check your connection and try again.');
+          }
         }
       })
       .finally(() => {
@@ -31,28 +51,35 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [checkVersion]);
 
   async function register(credentials) {
-    const response = await api.post('/auth/register', credentials);
-    setUser(response.data.data);
-    return response.data.data;
+    const currentUser = await registerUser(credentials);
+    setUser(currentUser);
+    setAuthError('');
+    return currentUser;
   }
 
   async function login(credentials) {
-    const response = await api.post('/auth/login', credentials);
-    setUser(response.data.data);
-    return response.data.data;
+    const currentUser = await loginUser(credentials);
+    setUser(currentUser);
+    setAuthError('');
+    return currentUser;
   }
 
   async function logout() {
-    await api.post('/auth/logout');
+    await logoutUser();
     setUser(null);
   }
 
+  function retrySession() {
+    setLoading(true);
+    setCheckVersion((current) => current + 1);
+  }
+
   const value = useMemo(
-    () => ({ user, loading, register, login, logout }),
-    [user, loading]
+    () => ({ user, loading, authError, retrySession, register, login, logout }),
+    [user, loading, authError]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

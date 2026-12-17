@@ -28,7 +28,7 @@ function GroupBalances({ groupId, revision }) {
   const names = new Map(data?.balances.map((balance) => [balance.userId, balance.name]) || []);
 
   return (
-    <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
+    <section id="balances" className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
       <h2 className="text-xl font-bold">Group balances</h2>
       {loading && <p className="mt-4 text-slate-600">Loading balances...</p>}
       {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
@@ -48,6 +48,7 @@ function GroupBalances({ groupId, revision }) {
             ))}
           </ul>
           <h3 className="mt-5 font-semibold">Suggested transfers</h3>
+          <p className="mt-1 text-sm text-slate-600">Recommendations only; these are not recorded payments.</p>
           {data.suggestions.length === 0 ? (
             <p className="mt-2 text-slate-600">No transfers suggested.</p>
           ) : (

@@ -10,14 +10,15 @@ function Groups() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [listError, setListError] = useState('');
 
   async function loadGroups() {
     setLoading(true);
-    setError('');
+    setListError('');
     try {
       setGroups(await getGroups());
     } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Unable to load groups');
+      setListError(requestError.response?.data?.message || 'Unable to load groups');
     } finally {
       setLoading(false);
     }
@@ -44,7 +45,7 @@ function Groups() {
       const group = await createGroup(form);
       setForm({ name: '', description: '' });
       setSuccess('Group created successfully');
-      navigate(`/groups/${group.id}`);
+      navigate(`/groups/${group.id}`, { state: { notice: 'Group created successfully' } });
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Unable to create group');
     } finally {
@@ -110,6 +111,8 @@ function Groups() {
         <section className="mt-6">
           {loading ? (
             <p className="text-slate-600">Loading groups...</p>
+          ) : listError ? (
+            <p role="alert" className="text-red-700">{listError}</p>
           ) : groups.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-slate-600">
               You have not joined any groups.

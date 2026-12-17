@@ -79,6 +79,10 @@ integration('settlement transaction API (dedicated replica set)', () => {
     expect(history.body.data).toHaveLength(1);
     const balances = await request(app).get(`/api/groups/${group._id}/balances`).set('Cookie', cookie(users[0]));
     expect(balances.body.data.balances.map((entry) => entry.balancePaise)).toEqual([2000, -2000, 0, 0]);
+    const dashboard = await request(app).get('/api/dashboard/summary').set('Cookie', cookie(users[0]));
+    expect(dashboard.status).toBe(200);
+    expect(dashboard.body.data).toMatchObject({ totalOwesPaise: 0, totalOwedPaise: 2000, groupCount: 1 });
+    expect(dashboard.body.data.recentSettlements).toHaveLength(1);
     expect((await request(app).get(path).set('Cookie', cookie(users[2]))).status).toBe(403);
   });
 

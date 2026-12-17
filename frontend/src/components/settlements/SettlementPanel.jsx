@@ -81,7 +81,7 @@ function SettlementPanel({ group, currentUserId, revision, onRecorded }) {
 
   const inputClass = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2';
   return (
-    <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
+    <section id="settlements" className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
       <h2 className="text-xl font-bold">Settle up</h2>
       <p className="mt-2 text-sm text-slate-600">Record a payment made outside SplitMate. No payment is processed here.</p>
       {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}

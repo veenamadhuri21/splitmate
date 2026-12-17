@@ -4,7 +4,7 @@ import AuthLayout from '../components/layout/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 
 function Login() {
-  const { login, user } = useAuth();
+  const { login, user, loading } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
@@ -13,6 +13,7 @@ function Login() {
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
+  if (loading) return <AuthLayout title="Log in"><p className="mt-4">Checking session...</p></AuthLayout>;
 
   function updateField(event) {
     setForm((current) => ({
@@ -20,8 +21,6 @@ function Login() {
       [event.target.name]: event.target.value
     }));
   }
-
-  export default Login;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -89,3 +88,6 @@ function Login() {
       </p>
     </AuthLayout>
   );
+}
+
+export default Login;
