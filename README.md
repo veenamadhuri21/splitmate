@@ -1,131 +1,459 @@
-# SplitMate - Smart Expense Sharing Application
+# SplitMate - Group Expense Sharing
 
-## 📌 Project Overview
+SplitMate is a MERN-stack application that helps groups track shared expenses
+and understand who owes whom. Users can record expenses, calculate balances,
+view suggested transfers, and record settlements made outside the application.
+SplitMate does **not** process payments or transfer money.
 
-SplitMate is a full-stack expense-sharing web application built using the MERN stack (MongoDB, Express.js, React.js, and Node.js).
+**Repository:** https://github.com/veenamadhuri21/splitmate
 
-The application aims to simplify shared expense management among friends, roommates, classmates, and travel groups.
+## Problem statement
 
-Users can create groups, record shared expenses, split costs using different methods, track individual balances, and manage settlements.
+Sharing costs for a trip, household, or group event is rarely as simple as
+dividing one bill equally. Different people may pay at different times, not
+everyone participates in every expense, and some costs need unequal shares.
+Tracking these details in messages or spreadsheets makes it easy to lose
+receipts, miscalculate rounding, forget a repayment, or disagree about the
+current balance.
 
-## 🎯 Problem Statement
+SplitMate brings those records into one group view. It records who paid and
+who participated, calculates shares and balances on the backend, suggests
+transfers, and keeps a history of recorded settlements. The goal is to make
+shared expenses easier to review and settle, while leaving the actual
+payment to the people involved.
 
-Managing shared expenses among multiple people can become complicated when different individuals pay for different expenses.
+## Features
 
-Manually calculating contributions, tracking outstanding balances, and determining who owes whom can lead to confusion, calculation errors, and forgotten payments.
+- Register and log in using JWT authentication and HTTP-only cookies.
+- Create groups, add registered users by email, and manage members.
+- Record expenses with equal, exact-amount, or percentage splits.
+- View expense history, balances, suggested transfers, and settlement history.
+- Record full or partial settlements made outside SplitMate.
+- View a dashboard with joined groups, amounts owed and receivable, and
+  recent expenses and settlements.
+- View the current user's profile.
 
-SplitMate addresses these challenges by providing a centralized platform for recording expenses, automatically calculating balances, and suggesting simplified settlements.
+## Example
 
-## ✨ Planned Features
+Three friends share a dinner costing INR 1,200. Veena pays the full amount
+and all three split it equally, so each share is INR 400. Veena's net
+balance is +INR 800; the other two each have a balance of -INR 400.
+SplitMate can suggest that each friend pay Veena INR 400. Once a payment
+is made outside the app and recorded as a settlement, the corresponding
+balances and suggestions are recalculated.
 
-### 1. User Authentication
-- User registration and login
-- Secure password hashing
-- JWT-based authentication
-- Protected application routes
+## Screenshots
 
-### 2. Group Management
-- Create expense-sharing groups
-- Add registered users to groups
-- Manage group members
-- View group information
+Email addresses in the member screenshots have been obscured for privacy.
 
-### 3. Expense Management
-- Add, view, edit, and delete shared expenses
-- Record who paid for an expense
-- Select participating group members
-- Maintain expense history
+### Welcome and login
 
-### 4. Expense Splitting
-- Equal splitting
-- Exact amount splitting
-- Percentage-based splitting
-- Accurate financial calculations using integer paise
+![SplitMate welcome page](docs/screenshots/landing.jpeg)
 
-### 5. Balance Calculation
-- Automatically calculate individual balances
-- Track amounts owed and receivable
-- Update balances after expenses and settlements
+![SplitMate login page](docs/screenshots/login.jpeg)
 
-## Expense API and current limitations
+### Dashboard and groups
 
-Group members can list and create expenses at `/api/groups/:groupId/expenses`,
-preview allocations at `POST /api/groups/:groupId/expenses/preview`, and view
-an expense at `/api/expenses/:expenseId`. Creation and preview accept `title`,
-`description`, `amountPaise`, `paidBy`, `expenseDate` (`YYYY-MM-DD`),
-`splitType` (`equal`, `exact`, or `percentage`), and a `participants` array.
-Each participant supplies `userId`; exact splits also require integer
-`amountPaise`, and percentage splits require integer `percentageBasisPoints`
-(100 basis points = 1%, 10,000 = 100%). The server computes allocations:
-equal-split remainders go in participant order; percentage remainders go to
-the largest fractional shares, with participant order breaking ties.
+![Dashboard with group balances and recent activity](docs/screenshots/dashboard.jpeg)
 
-Expenses can be edited or deleted only before the group's first settlement.
-Members with expense or settlement involvement cannot be removed.
+![Group creation and group list](docs/screenshots/groups.jpeg)
 
-### Editing and deleting expenses
+![Group members and add member form](docs/screenshots/members.png)
 
-`PATCH /api/expenses/:expenseId` and `DELETE /api/expenses/:expenseId` require
-authentication, current group membership, and ownership through `createdBy`.
-The creator is recorded from the authenticated user during creation, independently
-of `paidBy`; a client-supplied creator is never used. Group owners and payers do
-not have permission to change another member's expense. Missing expenses return
-404 and non-creators receive 403.
+### Balances and settlements
 
-PATCH accepts the existing editable fields: `title`, `description`, `amountPaise`,
-`paidBy`, `participants`, `splitType`, and `expenseDate`. Expense ID, creator, and
-group cannot be changed through this endpoint. Participant updates replace all
-allocations using the existing equal, exact, or percentage split calculation.
-Financial validation and the settlement check run within the shared group
-transaction. Any group settlement blocks edits/deletes with 409; no settlements
-are rewritten or deleted. Balances and suggestions are calculated from current
-records, not cached authoritative totals.
+![Group balances and suggested transfers](docs/screenshots/balances.jpeg)
 
-Creators can open an expense from its history, edit its prefilled form, or
-confirm deletion in a modal. Successful edits/deletes return to the group using
-client-side navigation, reloading expense history, balances, and suggestions.
+![Form for recording an external settlement](docs/screenshots/settlement.jpeg)
 
-The schema already requires `createdBy`, so no schema migration is introduced.
-If older/imported records lack it, they remain viewable but cannot be edited or
-deleted. Back up those records and establish the original creator from trustworthy
-audit/import evidence before any explicitly reviewed backfill. Do not infer the
-creator from the payer or assign ownership automatically.
+### Error notification
 
-## Balances and settlements
+![Notification when a member with financial history cannot be removed](docs/screenshots/error-dialog.png)
 
-Authenticated group members can request `GET /api/groups/:groupId/balances`
-or `GET /api/groups/:groupId/suggestions`. Both return
-`calculationScope: "expenses_and_settlements"`; the suggestions response also includes the balances and
-total used to generate its `suggestions` array. The server validates stored
-expense allocations and calculates balances without persisting them. Invalid
-financial records or totals outside the safe integer range return HTTP 422.
+## Technology
 
-`GET` and `POST /api/groups/:groupId/settlements` list and record external
-payments; SplitMate does not process payments. A POST requires `fromUser`,
-`toUser`, integer `amountPaise`, `settlementDate` (`YYYY-MM-DD`), optional
-`note`, and a unique `idempotencyKey` of 16-128 letters, digits, hyphens or
-underscores. Reusing the key with identical data returns the existing record;
-different data returns HTTP 409. The browser keeps an unsuccessful submission
-and its key in session storage for retry, including across reloads in the same
-tab. Before discarding an uncertain attempt, check settlement history.
+- **Frontend:** React, Vite, React Router, Axios, and Tailwind CSS.
+- **Backend:** Node.js, Express, Mongoose, JWT, and bcryptjs.
+- **Database:** MongoDB.
+- **Tests:** Vitest, React Testing Library, jsdom, and Supertest.
 
-Financial writes use a shared per-group transaction guard. MongoDB must support
-transactions (Atlas, a replica set, or a sharded cluster); standalone MongoDB
-is not supported. The server creates the settlement idempotency index at
-startup. The deterministic greedy suggestions do not guarantee the minimum
-number of transfers. Runtime and concurrent behavior require verification.
 
-The authenticated `GET /api/dashboard/summary` endpoint reads joined groups,
-their expenses, and settlements from a single snapshot. Amounts owed and
-receivable are summed separately across groups rather than netted together.
-Recent expenses and settlements are limited to five each.
+## Application architecture
 
-Frontend application errors appear in dismissible modal dialogs rather than
-top-of-page banners. Dismiss with the Dismiss button or Escape; the native
-dialog keeps keyboard focus inside while open and restores focus on dismissal.
-Browser-required-field validation retains the browser's built-in prompts.
-No additional notification dependency is required.
+```text
+React pages and components
+  -> Axios API services (credentialed HTTP requests)
+  -> Express routes and authentication/authorization middleware
+  -> Controllers and backend services
+  -> Mongoose models -> MongoDB
+```
 
-For integration tests, provide `MONGO_TEST_URI` pointing to a dedicated test
-replica set, then run `npm test` in `backend`. The integration tests create
-and remove their own specifically identified test records.
+The React frontend handles navigation, forms, and presentation. Express exposes
+the API, authenticates users, and checks group membership. Backend services
+validate expense allocations, calculate balances and suggested transfers, and
+record settlements. Mongoose stores users, groups, expenses, and settlements in
+MongoDB; balances are calculated from financial records rather than stored as
+authoritative totals.
+
+Key design decisions include using integer paise for currency, validating
+shares and group membership on the server, and calculating current balances
+from expenses and settlements; see
+[Expense and settlement safeguards](#expense-and-settlement-safeguards).
+
+## Project structure
+
+```text
+splitmate/
+  backend/
+    src/
+      config/       MongoDB connection
+      controllers/  HTTP handlers
+      middleware/   Authentication, authorization, and error handling
+      models/       Mongoose schemas
+      routes/       Express routes
+      services/     Expense, balance, settlement, and dashboard logic
+      utils/        Request validators
+      app.js        Express app configuration
+      server.js     Server startup
+    tests/          Backend unit, API, and MongoDB integration tests
+    .env.example
+    package.json
+    package-lock.json
+  frontend/
+    src/
+      components/   Reusable UI, including expenses and settlements
+      context/      Authentication state
+      pages/        Application pages
+      services/     Centralized Axios instance and API clients
+      test/         Frontend tests
+      utils/        Amount formatting and conversion
+    .env.example
+    package.json
+    package-lock.json
+  .gitignore
+  README.md
+```
+
+## Prerequisites
+
+- Git.
+- Node.js 18 or newer and npm.
+- A MongoDB deployment that supports transactions, such as an Atlas cluster,
+  replica set, or sharded cluster. A standalone MongoDB server is not supported
+  for transaction-based financial operations and dashboard reads.
+- For Atlas, a database user and network access configured for your machine.
+
+Each developer may use their own database and secrets. Application data and
+credentials are not included when cloning this repository.
+
+## Installation and local development
+
+The following commands use Windows PowerShell. Use two terminals and start
+commands from the cloned repository. Do not copy example environment files over
+an existing `.env` that you want to keep.
+
+1. Clone the repository:
+
+   ```powershell
+   git clone https://github.com/veenamadhuri21/splitmate.git
+   cd splitmate
+   ```
+
+2. Set up and start the backend:
+
+   ```powershell
+   cd backend
+   Copy-Item .env.example .env
+   ```
+
+   Open `backend/.env` and set your own `MONGO_URI` and a long, random
+   `JWT_SECRET`. Do not share or commit either value. The other example values
+   are suitable for the default local ports.
+
+   ```powershell
+   npm ci
+   npm run dev
+   ```
+
+   The backend connects to MongoDB and creates the settlement idempotency
+   index before listening. Successful startup logs `MongoDB connected` and
+   `SplitMate API listening on port 5000`. Keep the terminal open. Check
+   `http://localhost:5000/api/health` in a browser; it returns a success JSON
+   message when the server is available.
+
+3. In a second terminal, set up and start the frontend:
+
+   ```powershell
+   cd <path-to-cloned-repository>\frontend
+   npm ci
+   npm run dev
+   ```
+
+   Open the URL printed by Vite, normally `http://localhost:5173`. Vite may
+   choose a different port if 5173 is occupied; update the backend
+   `CLIENT_URL` to match the actual frontend origin and restart the backend.
+
+   `frontend/.env` is optional for the defaults. If needed, copy
+   `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL` to the
+   backend API base URL, including `/api`. Restart Vite after changing it.
+
+To run the backend without nodemon, use `npm start` in `backend`. To produce
+a frontend build, run `npm run build` in `frontend`. `npm run preview` serves
+an existing frontend build locally.
+
+## Configuration
+
+| Variable | Location | Purpose |
+| --- | --- | --- |
+| `MONGO_URI` | `backend/.env` | Connection string for your transaction-capable MongoDB deployment. Required. |
+| `JWT_SECRET` | `backend/.env` | Secret used to sign JWTs. Required for authentication; set it before registering users. |
+| `PORT` | `backend/.env` | Backend port; defaults to `5000`. |
+| `CLIENT_URL` | `backend/.env` | Allowed frontend CORS origin; defaults to `http://localhost:5173`. Include the actual port. |
+| `NODE_ENV` | `backend/.env` | Controls production cookie attributes and error detail. Use `development` locally. |
+| `VITE_API_URL` | `frontend/.env` | Backend API base URL; defaults to `http://localhost:5000/api`. |
+| `MONGO_TEST_URI` | Backend test process | Optional connection string for a **dedicated test** transaction-capable MongoDB deployment. Integration tests are skipped if unset. |
+
+`.env` files, installed `node_modules`, build output, coverage, and logs are
+ignored by Git. Never commit real connection strings, passwords, or JWT
+secrets. The frontend environment file is bundled into client-side code; do
+not put secrets in `VITE_*` variables.
+
+The frontend sends credentialed requests. In development, the JWT cookie is
+HTTP-only with `SameSite=Lax`; in production it is `Secure` and
+`SameSite=None`, so HTTPS and a browser configuration that permits the cookie
+are required. Configure `CLIENT_URL` and `VITE_API_URL` for the deployment.
+The API also applies request rate limits.
+
+## Using the application
+
+1. Register an account and log in.
+2. Create a group. The creator is its owner. Other users must register before
+   the owner can add them by email.
+3. Open the group and add an expense. Enter the payer, amount, date,
+   participants, and split method. Use **Preview split** to ask the backend
+   to calculate the shares before saving.
+4. Open an expense in the history to view its details.
+5. View group balances and suggested transfers. Suggestions are recommendations,
+   not recorded payments.
+6. After an external payment, use **Settle up** to record it. Partial
+   settlements are supported. Balances, suggestions, and settlement history
+   are refreshed after recording.
+
+The group owner can update group information or add/remove members. The owner
+cannot remove themselves, and members referenced by expense or settlement
+history cannot be removed. Application errors are shown in dismissible modal
+dialogs; browser-required-field prompts use the browser's built-in UI.
+
+## AI development experience - Code0
+
+Code0 was used as an AI-assisted development tool for code analysis,
+debugging, functionality improvements, and test review. Suggestions were
+reviewed for their impact on the existing application before integration;
+AI assistance was combined with independent understanding and functional
+testing.
+
+Specific tasks included:
+
+1. **Backend and MongoDB debugging:** analyzing API and MongoDB Atlas
+   connection errors and reviewing database configuration and error handling.
+2. **Financial logic review:** examining equal, exact, and percentage splits,
+   allocation validation, rounding, and balance calculations.
+3. **Expense management:** reviewing expense creation, participant selection,
+   authorization, and their impact on balances and suggestions.
+4. **Frontend/backend integration:** examining React-to-Express API requests,
+   responses, validation, synchronization, and error handling.
+5. **Test and code refinement:** identifying edge cases and reviewing test
+   coverage for authentication, groups, expenses, balances, and settlements.
+
+The workflow involved identifying a problem, inspecting code and errors, using
+Code0 to explore options, reviewing proposed changes, and validating relevant
+behavior. It reinforced the importance of clear requirements, understanding
+generated code, and checking for regressions.
+
+### Example: Debugging and problem solving
+
+During backend integration, I encountered difficulties connecting the
+application to MongoDB Atlas. I used Code0 to help review the backend
+configuration, understand connection errors, and identify possible causes.
+
+The debugging process involved checking environment variables, database
+credentials, network access, and backend connection handling. After
+reviewing the suggested approaches, I verified the database connection by
+running the backend and testing user registration.
+
+This experience demonstrated the importance of combining AI-assisted
+debugging with manual verification and practical testing.
+
+## Money, splits, and balances
+
+All monetary values are stored and calculated as integer **paise**
+(`100 paise = INR 1`). Amounts and shares must be safe integers.
+The server validates the payer and participants against group membership and
+calculates the allocations:
+
+- **Equal:** divides the total among selected participants; remainder paise
+  go to participants in their submitted order.
+- **Exact:** non-negative individual shares must sum to the expense total.
+- **Percentage:** integer basis points must total 10,000 (100%). Remainder
+  paise go to the largest fractional shares, with submitted order breaking ties.
+
+For each group member:
+
+```text
+net balance = expense payments - allocated expense shares
+              + settlements paid - settlements received
+```
+
+A positive balance means the member should receive money; a negative balance
+means they owe money; zero means settled. The backend recalculates from stored
+expenses and settlements rather than storing authoritative balances. It checks
+financial records and requires the group's balances to sum to zero.
+
+Suggested transfers use a deterministic greedy algorithm. They do not modify
+records and are not guaranteed to be the mathematically minimum number of
+transfers. Dashboard owed and receivable totals are summed separately across
+groups, rather than netted together. Each recent-activity list contains at most
+five records.
+
+## Expense and settlement safeguards
+
+- Group membership is required to view a group's financial records. The
+  authenticated user is recorded as an expense's `createdBy`; a client-supplied
+  creator is not trusted.
+- Settlements are immutable. The payer must have a debt, the receiver a credit,
+  and the amount cannot exceed the smaller outstanding position.
+- Settlement requests require a group-scoped idempotency key. Retrying the
+  same key with the same data returns the existing record; changing the data
+  returns HTTP 409. The browser retains an uncertain attempt and its key in
+  session storage for retry in the same tab, including across reloads. Before
+  discarding it or starting a different attempt, check settlement history.
+
+Financial writes use a shared per-group transaction guard. Integration and
+concurrent behavior should be verified against a dedicated MongoDB test
+deployment for your environment.
+
+## API reference
+
+The default base URL is `http://localhost:5000/api`. Except for health,
+registration, login, and logout, routes require authentication. Group routes
+also require membership; owner-only operations are identified below. Browser
+clients use the HTTP-only session cookie and credentialed requests.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Server health response. |
+| POST | `/auth/register` | Register with `name`, `email`, and `password`; sets the cookie. |
+| POST | `/auth/login` | Log in with `email` and `password`; sets the cookie. |
+| POST | `/auth/logout` | Clear the cookie. |
+| GET | `/auth/me` | Get the authenticated user. |
+| GET | `/users/search?email=...` | Search for a registered user by exact email. |
+| GET | `/dashboard/summary` | Get joined groups, current totals, and recent activity. |
+| GET, POST | `/groups` | List joined groups or create a group (`name`, optional `description`). |
+| GET, PATCH | `/groups/:groupId` | View a group or update `name`/`description` (owner only). |
+| POST | `/groups/:groupId/members` | Add a registered user by `email` (owner only). |
+| DELETE | `/groups/:groupId/members/:userId` | Remove an eligible member (owner only). |
+| GET, POST | `/groups/:groupId/expenses` | List or create expenses. |
+| POST | `/groups/:groupId/expenses/preview` | Calculate allocations without saving. |
+| GET | `/expenses/:expenseId` | View an expense. |
+| GET | `/groups/:groupId/balances` | Get current group balances and total expenses. |
+| GET | `/groups/:groupId/suggestions` | Get current balances and suggested transfers. |
+| GET, POST | `/groups/:groupId/settlements` | List or record external payments. |
+
+Most successful responses use `{ "success": true, "data": ... }`; some
+operations return a `message` instead. Errors use `success: false` and a
+message. Common statuses include 400 for invalid input, 401 for missing or
+invalid authentication, 403 for denied access, 404 for missing resources,
+409 for conflicts, 422 for inconsistent financial data, and 429 for rate
+limits.
+
+### Expense request
+
+Create and preview accept `title`, optional `description`, `amountPaise`,
+`paidBy`, `expenseDate` (`YYYY-MM-DD`), `splitType`, and `participants`.
+For example, replace the example IDs with actual group member IDs:
+
+```json
+{
+  "title": "Dinner",
+  "description": "Shared meal",
+  "amountPaise": 120000,
+  "paidBy": "507f1f77bcf86cd799439011",
+  "expenseDate": "2026-12-17",
+  "splitType": "equal",
+  "participants": [
+    { "userId": "507f1f77bcf86cd799439011" },
+    { "userId": "507f1f77bcf86cd799439012" }
+  ]
+}
+```
+
+For `exact`, each participant also supplies `amountPaise`; for `percentage`,
+each supplies `percentageBasisPoints`.
+
+### Settlement request
+
+`POST /groups/:groupId/settlements` accepts `fromUser`, `toUser`,
+`amountPaise`, `settlementDate` (`YYYY-MM-DD`), optional `note`, and
+`idempotencyKey`. The key must contain 16-128 letters, digits, hyphens, or
+underscores. Use a new client-generated key for each distinct attempt and
+reuse it only when retrying the same request.
+
+## Tests
+
+After installing dependencies, run the backend and frontend suites in their
+respective directories:
+
+```powershell
+cd <path-to-cloned-repository>\backend
+npm test
+```
+
+```powershell
+cd <path-to-cloned-repository>\frontend
+npm test
+```
+
+Backend MongoDB integration tests are skipped unless `MONGO_TEST_URI` is set
+in the test process. Use a **dedicated test database**, never production: the
+tests create and delete their own records. For example, in the backend
+PowerShell session, set `$env:MONGO_TEST_URI` to your test connection string
+and then run `npm test`. Do not paste credentials into shared logs or commit
+them. The test deployment must support transactions.
+
+The repository includes tests for authentication, groups, splitting, balances,
+expense APIs, dashboard data, settlement behavior, and frontend components.
+Some frontend tests use mocked API responses; they do not replace testing
+against a running backend and MongoDB. Run the suites in your own environment
+to obtain current results.
+
+For a manual end-to-end check, register two users, create a group, add the
+second user, and record an expense shared by both users. Check the split,
+balances, and suggestions. Record an external payment against the balance
+and check the updated balances and settlement history.
+
+## Known limitations
+
+- Settlements are immutable in the app.
+- Suggested transfers use a greedy algorithm and may not be the minimum
+  possible number of transfers. Payments happen outside SplitMate.
+- Financial transactions require a MongoDB deployment that supports
+  transactions; a standalone server is insufficient.
+
+## Troubleshooting
+
+- **Cannot connect to the API / `ERR_CONNECTION_REFUSED`:** start the backend
+  and confirm its terminal says it is listening. Check the frontend
+  `VITE_API_URL` and the backend port.
+- **MongoDB connection or `querySrv ETIMEOUT`:** confirm the Atlas URI, DNS and
+  internet connectivity, Atlas network access, and database user. The backend
+  cannot listen until MongoDB connects. Do not share the URI when requesting
+  help.
+- **Login or cookies fail:** check `JWT_SECRET`, `CLIENT_URL`, the browser
+  origin, and cookie settings. Do not share passwords or cookies.
+- **Transactions unsupported:** use Atlas, a replica set, or a sharded
+  cluster; a standalone MongoDB deployment cannot run the transaction-based
+  workflows.
+- **Expense save returned an error:** check expense history before retrying;
+  an expense may have been saved even if the response failed afterward.
+- **Integration tests skipped:** provide a dedicated `MONGO_TEST_URI` in the
+  backend test process.
