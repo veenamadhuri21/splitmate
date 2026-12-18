@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/layout/AuthLayout';
+import ErrorDialog from '../components/ErrorDialog';
 import { useAuth } from '../context/AuthContext';
 
 function Login() {
@@ -43,11 +44,7 @@ function Login() {
   return (
     <AuthLayout title="Log in">
       <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-        {error && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
+        <ErrorDialog message={error} />
         <label className="block text-sm font-medium text-slate-700">
           Email
           <input

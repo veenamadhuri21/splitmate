@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { listSettlements, recordSettlement } from '../../services/settlementService';
 import { decimalToUnits, formatUnits, userId } from '../../utils/expenseNumbers';
+import ErrorDialog from '../ErrorDialog';
 
 const emptyForm = { fromUser: '', toUser: '', amount: '', settlementDate: '', note: '' };
 
@@ -84,7 +85,7 @@ function SettlementPanel({ group, currentUserId, revision, onRecorded }) {
     <section id="settlements" className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
       <h2 className="text-xl font-bold">Settle up</h2>
       <p className="mt-2 text-sm text-slate-600">Record a payment made outside SplitMate. No payment is processed here.</p>
-      {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
+      <ErrorDialog message={error} />
       {success && <p role="status" className="mt-3 text-emerald-700">{success}</p>}
       {pending && <p className="mt-3 text-sm text-slate-600">Retry uses the same submission key. Before starting a different attempt, check history: a failed response may still have been recorded.</p>}
       <form className="mt-4 space-y-4" onSubmit={submit}>
@@ -131,7 +132,7 @@ function SettlementPanel({ group, currentUserId, revision, onRecorded }) {
         </div>
       </form>
       <h3 className="mt-6 font-semibold">Recorded settlement history</h3>
-      {loading ? <p>Loading settlements...</p> : historyError ? <p role="alert" className="text-red-700">{historyError}</p> : settlements.length === 0 ? <p>No recorded settlements.</p> : (
+      {loading ? <p>Loading settlements...</p> : historyError ? <ErrorDialog message={historyError} /> : settlements.length === 0 ? <p>No recorded settlements.</p> : (
         <ul className="mt-3 divide-y divide-slate-100">
           {settlements.map((settlement) => (
             <li key={settlement._id} className="py-3">

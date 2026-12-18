@@ -63,6 +63,34 @@ the largest fractional shares, with participant order breaking ties.
 Expenses can be edited or deleted only before the group's first settlement.
 Members with expense or settlement involvement cannot be removed.
 
+### Editing and deleting expenses
+
+`PATCH /api/expenses/:expenseId` and `DELETE /api/expenses/:expenseId` require
+authentication, current group membership, and ownership through `createdBy`.
+The creator is recorded from the authenticated user during creation, independently
+of `paidBy`; a client-supplied creator is never used. Group owners and payers do
+not have permission to change another member's expense. Missing expenses return
+404 and non-creators receive 403.
+
+PATCH accepts the existing editable fields: `title`, `description`, `amountPaise`,
+`paidBy`, `participants`, `splitType`, and `expenseDate`. Expense ID, creator, and
+group cannot be changed through this endpoint. Participant updates replace all
+allocations using the existing equal, exact, or percentage split calculation.
+Financial validation and the settlement check run within the shared group
+transaction. Any group settlement blocks edits/deletes with 409; no settlements
+are rewritten or deleted. Balances and suggestions are calculated from current
+records, not cached authoritative totals.
+
+Creators can open an expense from its history, edit its prefilled form, or
+confirm deletion in a modal. Successful edits/deletes return to the group using
+client-side navigation, reloading expense history, balances, and suggestions.
+
+The schema already requires `createdBy`, so no schema migration is introduced.
+If older/imported records lack it, they remain viewable but cannot be edited or
+deleted. Back up those records and establish the original creator from trustworthy
+audit/import evidence before any explicitly reviewed backfill. Do not infer the
+creator from the payer or assign ownership automatically.
+
 ## Balances and settlements
 
 Authenticated group members can request `GET /api/groups/:groupId/balances`
@@ -91,6 +119,12 @@ The authenticated `GET /api/dashboard/summary` endpoint reads joined groups,
 their expenses, and settlements from a single snapshot. Amounts owed and
 receivable are summed separately across groups rather than netted together.
 Recent expenses and settlements are limited to five each.
+
+Frontend application errors appear in dismissible modal dialogs rather than
+top-of-page banners. Dismiss with the Dismiss button or Escape; the native
+dialog keeps keyboard focus inside while open and restores focus on dismissal.
+Browser-required-field validation retains the browser's built-in prompts.
+No additional notification dependency is required.
 
 For integration tests, provide `MONGO_TEST_URI` pointing to a dedicated test
 replica set, then run `npm test` in `backend`. The integration tests create
