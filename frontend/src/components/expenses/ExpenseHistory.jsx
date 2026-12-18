@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { listExpenses } from '../../services/expenseService';
 import { formatUnits } from '../../utils/expenseNumbers';
 import ExpenseForm from './ExpenseForm';
+import ErrorDialog from '../ErrorDialog';
 
 function ExpenseHistory({ group, onExpenseSaved }) {
   const [expenses, setExpenses] = useState([]);
@@ -40,7 +41,7 @@ function ExpenseHistory({ group, onExpenseSaved }) {
       {success && <p role="status" className="mt-3 text-emerald-700">{success}</p>}
       <ExpenseForm key={formKey} group={group} onSaved={onSaved} />
       <h3 className="mt-6 font-semibold">Expense history</h3>
-      {loading ? <p>Loading expenses...</p> : error ? <p role="alert" className="text-red-700">{error}</p> : expenses.length === 0 ? <p>No expenses yet.</p> : (
+      {loading ? <p>Loading expenses...</p> : error ? <ErrorDialog message={error} /> : expenses.length === 0 ? <p>No expenses yet.</p> : (
         <ul className="mt-3 divide-y divide-slate-100">
           {expenses.map((expense) => (
             <li key={expense._id} className="py-3">

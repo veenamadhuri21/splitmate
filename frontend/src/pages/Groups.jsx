@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createGroup, getGroups } from '../services/groupService';
+import ErrorDialog from '../components/ErrorDialog';
 
 function Groups() {
   const navigate = useNavigate();
@@ -63,11 +64,7 @@ function Groups() {
           </Link>
         </div>
 
-        {error && (
-          <p role="alert" className="mt-5 rounded-md bg-red-50 px-4 py-3 text-red-700">
-            {error}
-          </p>
-        )}
+        <ErrorDialog message={error} />
         {success && (
           <p role="status" className="mt-5 rounded-md bg-emerald-50 px-4 py-3 text-emerald-700">
             {success}
@@ -112,7 +109,7 @@ function Groups() {
           {loading ? (
             <p className="text-slate-600">Loading groups...</p>
           ) : listError ? (
-            <p role="alert" className="text-red-700">{listError}</p>
+            <ErrorDialog message={listError} />
           ) : groups.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-slate-600">
               You have not joined any groups.

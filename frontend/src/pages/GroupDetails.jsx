@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ErrorDialog from '../components/ErrorDialog';
 import ExpenseHistory from '../components/expenses/ExpenseHistory';
 import GroupBalances from '../components/groups/GroupBalances';
 import SettlementPanel from '../components/settlements/SettlementPanel';
@@ -120,9 +121,7 @@ function GroupDetails() {
   if (error && !group) {
     return (
       <main className="min-h-screen bg-slate-50 px-6 py-10">
-        <p role="alert" className="rounded-md bg-red-50 p-4 text-red-700">
-          {error}
-        </p>
+        <ErrorDialog message={error} />
         <Link to="/groups" className="mt-4 inline-block text-emerald-700">
           Back to groups
         </Link>
@@ -136,11 +135,7 @@ function GroupDetails() {
         <Link to="/groups" className="font-semibold text-emerald-700">
           Back to groups
         </Link>
-        {error && (
-          <p role="alert" className="mt-5 rounded-md bg-red-50 px-4 py-3 text-red-700">
-            {error}
-          </p>
-        )}
+        <ErrorDialog message={error} />
         {success && (
           <p role="status" className="mt-5 rounded-md bg-emerald-50 px-4 py-3 text-emerald-700">
             {success}

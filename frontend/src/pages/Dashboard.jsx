@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardSummary } from '../services/dashboardService';
 import { formatUnits } from '../utils/expenseNumbers';
+import ErrorDialog from '../components/ErrorDialog';
 
 function Dashboard() {
   const { user } = useAuth();
@@ -27,7 +28,7 @@ function Dashboard() {
       <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
       <p className="mt-2 text-slate-600">Welcome, {user.name}.</p>
       {loading && <p className="mt-6" role="status">Loading dashboard...</p>}
-      {error && <p className="mt-6 rounded-md bg-red-50 p-4 text-red-700" role="alert">{error}</p>}
+      <ErrorDialog message={error} />
       {summary && (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-3">

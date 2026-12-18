@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSuggestions } from '../../services/balanceService';
 import { formatUnits } from '../../utils/expenseNumbers';
+import ErrorDialog from '../ErrorDialog';
 
 function GroupBalances({ groupId, revision }) {
   const [data, setData] = useState(null);
@@ -31,7 +32,7 @@ function GroupBalances({ groupId, revision }) {
     <section id="balances" className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
       <h2 className="text-xl font-bold">Group balances</h2>
       {loading && <p className="mt-4 text-slate-600">Loading balances...</p>}
-      {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
+      <ErrorDialog message={error} />
       {data && (
         <>
           <p className="mt-4 text-sm text-slate-600">Total expenses: INR {formatUnits(data.totalExpensesPaise)}</p>

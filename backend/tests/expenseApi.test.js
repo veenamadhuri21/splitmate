@@ -64,10 +64,10 @@ describe('expense API', () => {
     vi.clearAllMocks();
     mocks.findGroup.mockReturnValue(groupQuery({ _id: groupId, members: [{ userId: { _id: ownerId } }] }));
     mocks.findExpense.mockResolvedValue({
-      _id: expenseId, groupId, title: 'Lunch',
+      _id: expenseId, groupId, title: 'Lunch', createdBy: ownerId,
       populate: vi.fn().mockResolvedValue(undefined)
     });
-    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue({ _id: expenseId }) });
+    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue({ _id: expenseId, createdBy: ownerId }) });
     mocks.hasSettlement.mockReturnValue({ session: vi.fn().mockResolvedValue(true) });
   });
 
@@ -122,5 +122,92 @@ describe('expense API', () => {
     expect((await request(app).post(`/api/groups/${groupId}/expenses`).set('x-test-user', ownerId).send({ ...input, paidBy: otherId })).status).toBe(400);
     expect((await request(app).post(`/api/groups/${groupId}/expenses`).set('x-test-user', ownerId).send({ ...input, participants: [{ userId: otherId }] })).status).toBe(400);
     expect(mocks.createExpense).not.toHaveBeenCalled();
+  });
+
+  it('ignores a frontend creator ID when creating an expense', async () => {
+    const response = await request(createApp()).post(`/api/groups/${groupId}/expenses`)
+      .set('x-test-user', ownerId).send({ ...input, createdBy: otherId });
+    expect(response.status).toBe(201);
+    expect(mocks.createExpense).toHaveBeenCalledWith(expect.objectContaining({ createdBy: ownerId }));
+  });
+
+  it.each(['patch', 'delete'])('rejects a non-creator group member on %s but permits viewing', async (method) => {
+    mocks.findGroup.mockReturnValue(groupQuery({
+      _id: groupId, members: [{ userId: { _id: ownerId } }, { userId: { _id: otherId } }]
+    }));
+    const app = createApp();
+    expect((await request(app).get(`/api/expenses/${expenseId}`).set('x-test-user', otherId)).status).toBe(200);
+    const response = await request(app)[method](`/api/expenses/${expenseId}`).set('x-test-user', otherId).send(input);
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch('Only the expense creator');
+    expect(mocks.findEditable).not.toHaveBeenCalled();
+  });
+
+  it.each(['patch', 'delete'])('rejects unauthenticated %s and returns 404 for a missing expense', async (method) => {
+    const app = createApp();
+    expect((await request(app)[method](`/api/expenses/${expenseId}`).send(input)).status).toBe(401);
+    mocks.findExpense.mockResolvedValue(null);
+    expect((await request(app)[method](`/api/expenses/${expenseId}`).set('x-test-user', ownerId).send(input)).status).toBe(404);
+  });
+
+  it('does not infer legacy ownership from the payer', async () => {
+    mocks.findExpense.mockResolvedValue({ _id: expenseId, groupId, paidBy: ownerId });
+    const response = await request(createApp()).patch(`/api/expenses/${expenseId}`).set('x-test-user', ownerId).send(input);
+    expect(response.status).toBe(403);
+  });
+
+  it.each(['createdBy', 'groupId', '_id'])('rejects changing protected field %s', async (field) => {
+    const response = await request(createApp()).patch(`/api/expenses/${expenseId}`)
+      .set('x-test-user', ownerId).send({ [field]: otherId });
+    expect(response.status).toBe(400);
+    expect(mocks.findEditable).not.toHaveBeenCalled();
+  });
+
+  it('rechecks ownership on the expense loaded inside the transaction', async () => {
+    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue({ _id: expenseId, createdBy: otherId }) });
+    expect((await request(createApp()).delete(`/api/expenses/${expenseId}`).set('x-test-user', ownerId)).status).toBe(403);
+  });
+
+  it('lets the creator edit and replaces participant allocations using the existing split service', async () => {
+    const item = {
+      ...input, _id: expenseId, groupId, createdBy: ownerId,
+      expenseDate: new Date('2026-12-17'),
+      participants: [{ userId: ownerId, amountPaise: 100 }],
+      save: vi.fn().mockResolvedValue(undefined), $session: vi.fn(), populate: vi.fn().mockResolvedValue(undefined)
+    };
+    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue(item) });
+    mocks.hasSettlement.mockReturnValue({ session: vi.fn().mockResolvedValue(false) });
+    const response = await request(createApp()).patch(`/api/expenses/${expenseId}`)
+      .set('x-test-user', ownerId).send({ amountPaise: 201 });
+    expect(response.status).toBe(200);
+    expect(response.body.data.participants).toEqual([{ userId: ownerId, amountPaise: 201 }]);
+    expect(response.body.data.createdBy).toBe(ownerId);
+    expect(item.save).toHaveBeenCalledWith({ session: {} });
+  });
+
+  it('returns a database failure instead of reporting a successful update', async () => {
+    const item = {
+      ...input, _id: expenseId, groupId, createdBy: ownerId,
+      expenseDate: new Date('2026-12-17'),
+      participants: [{ userId: ownerId, amountPaise: 100 }],
+      save: vi.fn().mockRejectedValue(new Error('Database write failed'))
+    };
+    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue(item) });
+    mocks.hasSettlement.mockReturnValue({ session: vi.fn().mockResolvedValue(false) });
+    const response = await request(createApp()).patch(`/api/expenses/${expenseId}`)
+      .set('x-test-user', ownerId).send({ title: 'Updated lunch' });
+    expect(response.status).toBe(500);
+    expect(response.body.success).toBe(false);
+  });
+
+  it('lets the creator delete before settlements and handles a concurrent missing expense', async () => {
+    const item = { _id: expenseId, createdBy: ownerId, deleteOne: vi.fn().mockResolvedValue(undefined) };
+    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue(item) });
+    mocks.hasSettlement.mockReturnValue({ session: vi.fn().mockResolvedValue(false) });
+    const app = createApp();
+    expect((await request(app).delete(`/api/expenses/${expenseId}`).set('x-test-user', ownerId)).status).toBe(200);
+    expect(item.deleteOne).toHaveBeenCalledWith({ session: {} });
+    mocks.findEditable.mockReturnValue({ session: vi.fn().mockResolvedValue(null) });
+    expect((await request(app).delete(`/api/expenses/${expenseId}`).set('x-test-user', ownerId)).status).toBe(404);
   });
 });

@@ -3,6 +3,7 @@ import { prepareExpense } from '../services/expenseService.js';
 import Settlement from '../models/Settlement.js';
 import { withGroupTransaction } from '../services/groupTransaction.js';
 import { getCurrentBalances } from '../services/balanceService.js';
+import { assertExpenseCreator } from '../middleware/expenseAuthorization.js';
 
 const userFields = 'name email';
 
@@ -62,6 +63,7 @@ async function editableExpense(req, work) {
   return withGroupTransaction(req.group._id, req.user._id, async (group, session) => {
     const expense = await Expense.findOne({ _id: req.expense._id, groupId: group._id }).session(session);
     if (!expense) throw Object.assign(new Error('Expense not found'), { statusCode: 404 });
+    assertExpenseCreator(expense, req.user._id);
     if (await Settlement.exists({ groupId: group._id }).session(session)) {
       throw Object.assign(new Error('Expenses cannot be edited or deleted after a settlement'), { statusCode: 409 });
     }

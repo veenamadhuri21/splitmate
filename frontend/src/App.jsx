@@ -9,6 +9,7 @@ import GroupDetails from './pages/GroupDetails';
 import ExpenseDetails from './pages/ExpenseDetails';
 import { useAuth } from './context/AuthContext';
 import AppLayout from './components/layout/AppLayout';
+import ErrorDialog from './components/ErrorDialog';
 
 function ProtectedRoute({ children }) {
   const { user, loading, authError, retrySession } = useAuth();
@@ -22,7 +23,7 @@ function ProtectedRoute({ children }) {
   }
 
   if (authError) {
-    return <main className="p-6"><p role="alert">{authError}</p><button type="button" onClick={retrySession} className="mt-3 text-emerald-700">Retry</button></main>;
+    return <main className="p-6"><ErrorDialog message={authError} /><button type="button" onClick={retrySession} className="mt-3 text-emerald-700">Retry session check</button></main>;
   }
   return user ? children : <Navigate to="/login" replace />;
 }

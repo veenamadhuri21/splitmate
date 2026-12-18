@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import ErrorDialog from '../ErrorDialog';
 
 function AppLayout() {
   const { logout } = useAuth();
@@ -38,7 +39,7 @@ function AppLayout() {
             </button>
           </nav>
         </div>
-        {error && <p role="alert" className="mx-auto max-w-5xl px-6 pb-3 text-sm text-red-700">{error}</p>}
+        <ErrorDialog message={error} />
       </header>
       <Outlet />
     </div>

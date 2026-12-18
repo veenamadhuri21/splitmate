@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createExpense, previewExpense, updateExpense } from '../../services/expenseService';
 import { decimalToUnits, formatUnits, userId } from '../../utils/expenseNumbers';
+import ErrorDialog from '../ErrorDialog';
 
 function ExpenseForm({ group, expense, onSaved }) {
   const [form, setForm] = useState(() => ({
@@ -80,7 +81,7 @@ function ExpenseForm({ group, expense, onSaved }) {
   const inputClass = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2';
   return (
     <form className="mt-4 space-y-4" onSubmit={handleSubmit}>
-      {error && <p role="alert" className="rounded bg-red-50 p-3 text-red-700">{error}</p>}
+      <ErrorDialog message={error} />
       {expense && <p className="text-sm text-slate-600">Expenses cannot be edited after a settlement has been recorded.</p>}
       <fieldset disabled={busy} className="space-y-4">
       <label className="block">Title
